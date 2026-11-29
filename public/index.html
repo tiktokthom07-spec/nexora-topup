@@ -1,1 +1,130 @@
-public/index.html
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXORA TOPUP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#080d18;color:white;font-family:Arial,sans-serif}
+.container{max-width:480px;margin:30px auto;padding:25px;background:#111b2d;border:1px solid #263956;border-radius:18px}
+h1{text-align:center;color:#36e0ff}
+.sub{text-align:center;color:#9aabc4}
+label{display:block;margin:17px 0 7px}
+input,select{width:100%;padding:14px;background:#091321;color:white;border:1px solid #344763;border-radius:9px;font-size:16px}
+.price{text-align:center;color:#36e0ff;font-size:25px;font-weight:bold;margin-top:20px}
+button{width:100%;padding:15px;margin-top:22px;background:#13c9e8;color:#06111b;border:0;border-radius:10px;font-size:17px;font-weight:bold}
+button:disabled{opacity:.5}
+#result{text-align:center;margin-top:15px}
+.note{text-align:center;color:#94a6c0;font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>NEXORA TOPUP</h1>
+<p class="sub">FAST • SAFE • EASY TOP UP</p>
+
+<form id="orderForm">
+<label>Choose Game</label>
+<select id="game">
+<option>Free Fire</option>
+<option>Mobile Legends</option>
+<option>PUBG Mobile</option>
+<option>Honor of Kings</option>
+</select>
+
+<label>Choose Package</label>
+<select id="package"></select>
+
+<div class="price" id="price">$1</div>
+
+<label>Player UID</label>
+<input name="uid" placeholder="Enter Player UID" required>
+
+<label>Server</label>
+<input name="server" placeholder="Enter Server (if needed)">
+
+<label>Contact</label>
+<input name="contact" placeholder="Telegram or Phone" required>
+
+<button id="submitBtn" type="submit">PLACE ORDER</button>
+<div id="result"></div>
+</form>
+
+<p class="note">Please check your UID before ordering.</p>
+</div>
+
+<script>
+const products={
+"Free Fire":[["100 Diamonds",1],["310 Diamonds",3],["520 Diamonds",5],["1060 Diamonds",10],["2180 Diamonds",20],["5600 Diamonds",50]],
+"Mobile Legends":[["86 Diamonds",1],["172 Diamonds",2],["257 Diamonds",3],["706 Diamonds",8],["1412 Diamonds",15],["Twilight Pass",10]],
+"PUBG Mobile":[["60 UC",1],["325 UC",5],["660 UC",10],["1800 UC",25],["3850 UC",50],["8100 UC",100]],
+"Honor of Kings":[["80 Tokens",1],["240 Tokens",3],["400 Tokens",5],["800 Tokens",10],["2000 Tokens",25],["4000 Tokens",50]]
+};
+
+const game=document.getElementById("game");
+const pack=document.getElementById("package");
+const price=document.getElementById("price");
+const form=document.getElementById("orderForm");
+
+function updatePackages(){
+ pack.innerHTML="";
+ products[game.value].forEach(p=>{
+  const option=document.createElement("option");
+  option.value=p[0];
+  option.textContent=p[0]+" - $"+p[1];
+  option.dataset.price=p[1];
+  pack.appendChild(option);
+ });
+ updatePrice();
+}
+
+function updatePrice(){
+ price.textContent="$"+pack.selectedOptions[0].dataset.price;
+}
+
+game.addEventListener("change",updatePackages);
+pack.addEventListener("change",updatePrice);
+updatePackages();
+
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const btn=document.getElementById("submitBtn");
+ const result=document.getElementById("result");
+ const selected=pack.selectedOptions[0];
+
+ const data={
+  game:game.value,
+  package:pack.value,
+  price:Number(selected.dataset.price),
+  uid:form.elements.uid.value.trim(),
+  server:form.elements.server.value.trim(),
+  contact:form.elements.contact.value.trim()
+ };
+
+ btn.disabled=true;
+ btn.textContent="SENDING...";
+ result.textContent="";
+
+ try{
+  const response=await fetch("/.netlify/functions/order",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(data)
+  });
+  const answer=await response.json();
+  if(!response.ok) throw new Error(answer.error||"Order failed");
+  result.textContent="Order sent successfully! Check Telegram.";
+  form.reset();
+  updatePackages();
+ }catch(error){
+  result.textContent="Error: "+error.message;
+ }finally{
+  btn.disabled=false;
+  btn.textContent="PLACE ORDER";
+ }
+});
+</script>
+</body>
+</html>
